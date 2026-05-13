@@ -1,8 +1,4 @@
-# Margeri Accesorios — Versión limpia y funcional
-
-Copia TODO este archivo como `index.html` y súbelo a GitHub.
-
-```html
+html
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -426,33 +422,73 @@ document.getElementById('adminBox').classList.add('hidden');
 
 async function addProduct(){
 
-const name = document.getElementById('productName').value;
+try{
+
+const name = document.getElementById('productName').value.trim();
 const price = parseInt(document.getElementById('productPrice').value);
 const category = document.getElementById('productCategory').value;
 const file = document.getElementById('productImage').files[0];
 
-if(!file){
-alert('Selecciona imagen');
+if(!name){
+alert('Escribe un nombre');
 return;
 }
 
-const storageRef = storage.ref('productos/' + Date.now() + file.name);
+if(!price || price <= 0){
+alert('Escribe un precio válido');
+return;
+}
 
-await storageRef.put(file);
+if(!file){
+alert('Selecciona una imagen');
+return;
+}
 
-const image = await storageRef.getDownloadURL();
+const button = event.target;
+button.disabled = true;
+button.innerText = 'Subiendo...';
+
+const fileName = Date.now() + '-' + file.name;
+
+const storageRef = storage.ref().child('productos/' + fileName);
+
+const snapshot = await storageRef.put(file);
+
+const image = await snapshot.ref.getDownloadURL();
 
 await db.collection('productos').add({
-name,
-price,
-category,
-image
+name:name,
+price:price,
+category:category,
+image:image,
+createdAt:new Date()
 });
 
-alert('Producto agregado');
+alert('Producto agregado correctamente');
 
-loadProducts();
+// limpiar formulario
 
+document.getElementById('productName').value = '';
+document.getElementById('productPrice').value = '';
+document.getElementById('productImage').value = '';
+
+await loadProducts();
+
+button.disabled = false;
+button.innerText = 'Guardar producto';
+
+}catch(error){
+
+console.error(error);
+alert('Error al guardar producto: ' + error.message);
+
+const btn = document.querySelector('#adminBox .btn');
+if(btn){
+btn.disabled = false;
+btn.innerText = 'Guardar producto';
+}
+
+}
 }
 
 async function deleteProduct(id){
@@ -500,13 +536,3 @@ loadProducts();
 
 </body>
 </html>
-```
-
-Después:
-
-1. Guarda como `index.html`
-2. Súbelo a GitHub
-3. Activa GitHub Pages
-4. Abre tu página
-5. Crea un usuario admin en Firebase Authentication
-6. Inicia sesión y prueba agregar productos
